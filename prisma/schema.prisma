@@ -1,0 +1,128 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id      String @id @default(cuid())
+  clerkId String @unique
+  Deck    Deck[]
+}
+
+model Deck {
+  id     String @id @default(cuid())
+  name   String
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+  cards  Card[]
+}
+
+model Card {
+  id     String @id @default(cuid())
+  deckId String
+  deck   Deck   @relation(fields: [deckId], references: [id])
+
+  cardType           CardType
+  basicCard          BasicCard?
+  multipleChoiceCard MultipleChoiceCard?
+  trueFalseCard      TrueFalseCard?
+  imageOcclusionCard ImageOcclusionCard?
+  imageQuestionCard  imageQuestionCard?
+  imageDiscoveryCard ImageDiscoveryCard?
+  // fill in the blank?
+}
+
+model BasicCard {
+  id    String @id @default(cuid())
+  front String
+  back  String
+  card  Card   @relation(fields: [id], references: [id])
+}
+
+model MultipleChoiceCard {
+  id            String   @id @default(cuid())
+  question      String
+  options       String[]
+  correctOption String
+  card          Card     @relation(fields: [id], references: [id])
+}
+
+model TrueFalseCard {
+  id        String  @id @default(cuid())
+  statement String
+  isTrue    Boolean
+  card      Card    @relation(fields: [id], references: [id])
+}
+
+model ImageOcclusionCard {
+  id         String      @id @default(cuid())
+  imageUrl   String
+  // Maybe match imageUrl with all occlusions? so all occulsions appear at once for an image, hiding all the information. Then highlight one at a time?
+  occlusions Occlusion[]
+  card       Card        @relation(fields: [id], references: [id])
+}
+
+model Occlusion {
+  id                   String             @id @default(cuid())
+  imageOcclusionCardId String
+  x                    Int
+  y                    Int
+  width                Int
+  height               Int
+  imageOcclusionCard   ImageOcclusionCard @relation(fields: [imageOcclusionCardId], references: [id])
+}
+
+model imageQuestionCard {
+  id       String    @id @default(cuid())
+  imageUrl String
+  question String
+  pointer  Pointer[]
+  card     Card      @relation(fields: [id], references: [id])
+}
+
+model Pointer {
+  id                     String                   @id @default(cuid())
+  x                      Int
+  y                      Int
+  r                      Int // radius of arrow aka magnitude of pointer
+  theta                  Float // angle of arrow in radians from positive x-axis
+  imageCard              imageQuestionCard        @relation(fields: [id], references: [id])
+  ImageDiscoveryCardPart ImageDiscoveryCardPart[]
+}
+
+model ImageDiscoveryCard {
+  id       String                   @id @default(cuid())
+  imageUrl String
+  parts    ImageDiscoveryCardPart[]
+  card     Card                     @relation(fields: [id], references: [id])
+}
+
+model ImageDiscoveryCardPart {
+  id                   String             @id @default(cuid())
+  imageDiscoveryCardId String
+  pointer              Pointer            @relation(fields: [pointerId], references: [id])
+  label                String
+  description          String
+  imageDiscoveryCard   ImageDiscoveryCard @relation(fields: [imageDiscoveryCardId], references: [id])
+  pointerId            String
+}
+
+enum CardType {
+  BASIC
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  IMAGE_OCCLUSION
+  IMAGE_DISCOVERY
+  IMAGE_QUESTION
+}
